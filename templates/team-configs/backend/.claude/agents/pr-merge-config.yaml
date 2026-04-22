@@ -1,0 +1,109 @@
+# Backend Team - PR Merge Configuration
+# Overrides org-level defaults from config/pr-merge-policies.yaml
+
+# Backend team is conservative due to security-critical services
+# (user-service, auth-service, payment-service)
+
+# Risk assessment - More conservative than org defaults
+risk_assessment:
+  low_risk_criteria:
+    max_files: 3  # Stricter than org default (5)
+    max_lines: 50  # Stricter than org default (100)
+    allowed_paths:
+      - ".github/workflows/**"
+      - "*.md"
+      - "pom.xml"
+    require_all_tests_passing: true
+
+  medium_risk_criteria:
+    max_files: 15  # Slightly stricter than org default (20)
+    max_lines: 400  # Slightly stricter than org default (500)
+
+  high_risk_triggers:
+    security_paths:
+      - "**/auth/**"
+      - "**/security/**"
+      - "**/payment/**"
+      - "**/credential/**"
+      - "**/jwt/**"
+      - "**/oauth/**"
+    database_paths:
+      - "**/migrations/**"
+      - "**/schema/**"
+      - "**/liquibase/**"
+    api_contract_changes:
+      - "**/controller/**"
+      - "**/api/**"
+      - "**/*Controller.java"
+
+# Auto-fix - Enabled but conservative
+auto_fix:
+  enabled: true
+  capabilities:
+    rebase: true
+    linting: true
+    formatting: true
+    simple_conflicts: true
+    test_fixes: true
+  limits:
+    max_rebase_attempts: 3
+    max_test_fix_attempts: 3  # Fewer attempts than default (5)
+    timeout_per_fix_minutes: 10
+
+# Auto-approval - DISABLED for backend team
+# All PRs require manual review due to security sensitivity
+auto_approval:
+  enabled: false
+  # Even if enabled, would never auto-approve security paths
+
+# Safety limits
+safety_limits:
+  max_prs_per_run: 30  # Slightly lower than org default (50)
+  create_backup_branch: true
+  require_ci_passing: true
+
+# GitHub integration
+github:
+  create_tracking_issue: true
+  add_labels: true
+  comment_on_pr: true
+
+# Execution
+execution:
+  default_mode: "auto"
+  sequential_per_repo: true
+  sort_order: "created_date_asc"  # Oldest first
+
+# Backend-specific: Extra scrutiny for certain services
+repository_overrides:
+  payment-service:
+    # Payment service is most critical
+    risk_assessment:
+      low_risk_criteria:
+        max_files: 2
+        max_lines: 30
+      high_risk_triggers:
+        # Everything in payment service is high-risk by default
+        any_source_change: true
+    auto_fix:
+      enabled: false  # Disable auto-fix for payment service
+
+  auth-service:
+    # Auth service is also critical
+    risk_assessment:
+      low_risk_criteria:
+        max_files: 2
+        max_lines: 30
+      high_risk_triggers:
+        any_auth_change: true
+
+  user-service:
+    # User service is important but less critical
+    # Use team defaults
+
+# Notification preferences
+notifications:
+  slack_channel: "#backend-team"
+  notify_on_high_risk: true
+  notify_on_auto_fix_failure: true
+  notify_on_security_issue: true
